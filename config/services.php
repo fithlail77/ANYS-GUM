@@ -35,4 +35,21 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | AI Service (Dashboard Analytics)
+    |--------------------------------------------------------------------------
+    |
+    | Supported providers: "local", "openai", "gemini"
+    | "local" uses rule-based analytics (no API key needed)
+    |
+    */
+    'ai' => [
+        'provider'      => env('AI_PROVIDER', 'local'),
+        'openai_key'    => env('OPENAI_API_KEY'),
+        'openai_model'  => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'gemini_key'    => env('GEMINI_API_KEY'),
+        'gemini_model'  => env('GEMINI_MODEL', 'gemini-1.5-flash'),
+    ],
+
 ];

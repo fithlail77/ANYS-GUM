@@ -80,6 +80,16 @@
                     <input type="file" name="photo" accept="image/*" class="form-control-file"/>
                 </div>
             </div>
+            <div class="row gx-3 mb-3">
+                <div class="col-md-6">
+                    <label class="small mb-1">Biaya Perolehan (Rp)</label>
+                    <input class="form-control" name="acquisition_cost" type="number" min="0" step="1" value="{{ $asset->acquisition_cost ?? '' }}" placeholder="Contoh: 5000000"/>
+                </div>
+                <div class="col-md-6">
+                    <label class="small mb-1">Depresiasi (Rp)</label>
+                    <input class="form-control" name="depreciation" type="number" min="0" step="1" value="{{ $asset->depreciation ?? '' }}" placeholder="Contoh: 1000000"/>
+                </div>
+            </div>
             <div class="mb-3">
                 <label class="small mb-1">Deskripsi/Spesifikasi</label>
                 <textarea class="form-control" name="description" rows="2">{{ $asset->description }}</textarea>

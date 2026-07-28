@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AssetController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,12 @@ Route::get('/', function () {
 Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware(['auth'])->prefix('dashboard')->name('dashboard.')->group(function () {
+    Route::get('/stats',    [DashboardController::class, 'stats'])->name('stats');
+    Route::get('/charts',   [DashboardController::class, 'charts'])->name('charts');
+    Route::get('/ai-insight', [DashboardController::class, 'aiInsight'])->name('ai-insight');
+});
 
 //Route::get('/users', [UserController::class, 'index'])->middleware('auth')->name('users.index');
 
