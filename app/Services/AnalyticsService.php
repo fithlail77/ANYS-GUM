@@ -131,21 +131,27 @@ class AnalyticsService
         $start = Carbon::now()->subMonths(11)->startOfMonth();
         $end = Carbon::now()->endOfMonth();
 
-        $data = Asset::withoutGlobalScope('department')
+        $rows = Asset::withoutGlobalScope('department')
             ->selectRaw("date_trunc('month', acquisition_date) as month, count(*) as total")
             ->whereBetween('acquisition_date', [$start, $end])
             ->groupBy('month')
             ->orderBy('month')
-            ->get()
-            ->pluck('total', 'month');
+            ->get();
+
+        // Convert ke array dengan key format 'Y-m' agar Cocok
+        $data = [];
+        foreach ($rows as $row) {
+            $key = Carbon::parse($row->month)->format('Y-m');
+            $data[$key] = $row->total;
+        }
 
         $labels = [];
         $values = [];
         for ($i = 11; $i >= 0; $i--) {
             $date = Carbon::now()->subMonths($i);
-            $key = $date->format('Y-m-01 00:00:00');
+            $key = $date->format('Y-m');
             $labels[] = $date->format('M Y');
-            $values[] = $data->get($key, 0);
+            $values[] = $data[$key] ?? 0;
         }
 
         return [
@@ -185,10 +191,10 @@ class AnalyticsService
             ->map(fn($a) => [
                 'number'   => $a->asset_number,
                 'name'     => $a->asset_name,
-                'cost'     => $a->acquisition_cost,
-                'depr'     => $a->depreciation,
+                'cost'     => $a->acquisition_cost ?? 0,
+                'depr'     => $a->depreciation ?? 0,
                 'category' => $a->category,
-                'pct'      => round($a->depreciation / $a->acquisition_cost * 100, 1),
+                'pct'      => $a->acquisition_cost > 0 ? round(($a->depreciation ?? 0) / $a->acquisition_cost * 100, 1) : 0,
             ])
             ->toArray();
     }
@@ -205,8 +211,7 @@ class AnalyticsService
             $date = Carbon::now()->subMonths($i);
             $labels[] = $date->format('M Y');
 
-            $count = AssetHistory::where('transfer_date', '!=', '-')
-                ->whereYear('transfer_date', $date->year)
+            $count = AssetHistory::whereYear('transfer_date', $date->year)
                 ->whereMonth('transfer_date', $date->month)
                 ->count();
 

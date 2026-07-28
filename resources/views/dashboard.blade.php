@@ -78,17 +78,47 @@
     </div>
 
     {{-- ═══════════════════════════════════════════════ --}}
-    {{-- BARIS 2: CHART                                  --}}
+    {{-- BARIS 2: PENCARIAN CEPAT (Compact)              --}}
+    {{-- ═══════════════════════════════════════════════ --}}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow border-left-primary">
+                <div class="card-body py-3">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <div class="input-group-prepend">
+                                    <span class="input-group-text bg-primary text-white"><i class="fas fa-search"></i></span>
+                                </div>
+                                <input type="text" id="searchCode" class="form-control border-left-0" placeholder="Scan barcode atau ketik nomor aset (contoh: 202401-GUM-0001)" autofocus>
+                                <div class="input-group-append">
+                                    <button class="btn btn-primary" id="btnSearch" type="button">Cari</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mt-2 mt-md-0">
+                            <button class="btn btn-success btn-block" id="btnOpenScanner">
+                                <i class="fas fa-camera"></i> Scan Kamera
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {{-- ═══════════════════════════════════════════════ --}}
+    {{-- BARIS 3: CHART ROW 1 (Same Height)              --}}
     {{-- ═══════════════════════════════════════════════ --}}
     <div class="row">
         {{-- Trend Aset Baru (Line) --}}
-        <div class="col-xl-8 col-lg-7">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 d-flex align-items-center">
+        <div class="col-xl-8 col-lg-7 mb-4">
+            <div class="card shadow d-flex flex-column" style="height: 320px;">
+                <div class="card-header py-3">
                     <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-chart-line"></i> Trend Aset Baru (12 Bulan)</h6>
                 </div>
-                <div class="card-body">
-                    <div class="chart-area" style="height: 260px;">
+                <div class="card-body flex-grow-1 p-3">
+                    <div style="height: 100%; position: relative;">
                         <canvas id="chartMonthlyTrend"></canvas>
                     </div>
                 </div>
@@ -96,13 +126,13 @@
         </div>
 
         {{-- Kondisi Aset (Donut) --}}
-        <div class="col-xl-4 col-lg-5">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3 d-flex align-items-center">
+        <div class="col-xl-4 col-lg-5 mb-4">
+            <div class="card shadow d-flex flex-column" style="height: 320px;">
+                <div class="card-header py-3">
                     <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-chart-pie"></i> Kondisi Aset</h6>
                 </div>
-                <div class="card-body d-flex align-items-center justify-content-center" style="height: 260px;">
-                    <div style="max-width: 220px; width: 100%;">
+                <div class="card-body flex-grow-1 d-flex align-items-center justify-content-center p-3">
+                    <div style="width: 100%; max-width: 220px;">
                         <canvas id="chartCondition"></canvas>
                     </div>
                 </div>
@@ -111,55 +141,55 @@
     </div>
 
     {{-- ═══════════════════════════════════════════════ --}}
-    {{-- BARIS 3: CHART LAINNYA                         --}}
+    {{-- BARIS 4: CHART ROW 2 (3 equal cols)             --}}
     {{-- ═══════════════════════════════════════════════ --}}
     <div class="row">
-        {{-- Aset per Kategori (Horizontal Bar) --}}
-        <div class="col-xl-4 col-lg-6">
-            <div class="card shadow mb-4">
+        <div class="col-xl-4 col-lg-4 mb-4">
+            <div class="card shadow d-flex flex-column" style="height: 300px;">
                 <div class="card-header py-3">
                     <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-layer-group"></i> Aset per Kategori</h6>
                 </div>
-                <div class="card-body" style="height: 300px;">
-                    <canvas id="chartCategory"></canvas>
+                <div class="card-body flex-grow-1 p-3">
+                    <div style="height: 100%; position: relative;">
+                        <canvas id="chartCategory"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
 
-        {{-- Aset per Departemen (Doughnut) --}}
-        <div class="col-xl-4 col-lg-6">
-            <div class="card shadow mb-4">
+        <div class="col-xl-4 col-lg-4 mb-4">
+            <div class="card shadow d-flex flex-column" style="height: 300px;">
                 <div class="card-header py-3">
                     <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-building"></i> Aset per Departemen</h6>
                 </div>
-                <div class="card-body d-flex align-items-center justify-content-center" style="height: 300px;">
-                    <div style="max-width: 240px; width: 100%;">
+                <div class="card-body flex-grow-1 d-flex align-items-center justify-content-center p-3">
+                    <div style="width: 100%; max-width: 200px;">
                         <canvas id="chartDepartment"></canvas>
                     </div>
                 </div>
             </div>
         </div>
 
-        {{-- Transfer Trend (Bar) --}}
-        <div class="col-xl-4 col-lg-6">
-            <div class="card shadow mb-4">
+        <div class="col-xl-4 col-lg-4 mb-4">
+            <div class="card shadow d-flex flex-column" style="height: 300px;">
                 <div class="card-header py-3">
                     <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-exchange-alt"></i> Transfer per Bulan</h6>
                 </div>
-                <div class="card-body" style="height: 300px;">
-                    <canvas id="chartTransfer"></canvas>
+                <div class="card-body flex-grow-1 p-3">
+                    <div style="height: 100%; position: relative;">
+                        <canvas id="chartTransfer"></canvas>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
     {{-- ═══════════════════════════════════════════════ --}}
-    {{-- BARIS 4: TOP DEPRECIASI + PENCARIAN              --}}
+    {{-- BARIS 5: TOP DEPRESIASI                         --}}
     {{-- ═══════════════════════════════════════════════ --}}
     <div class="row">
-        {{-- Top Depresiasi --}}
-        <div class="col-xl-6">
-            <div class="card shadow mb-4">
+        <div class="col-12 mb-4">
+            <div class="card shadow">
                 <div class="card-header py-3">
                     <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-sort-amount-down"></i> Top 5 Depresiasi Tertinggi</h6>
                 </div>
@@ -173,7 +203,7 @@
                                     <th>Kategori</th>
                                     <th class="text-right">Nilai Perolehan</th>
                                     <th class="text-right">Depresiasi</th>
-                                    <th class="text-center">%</th>
+                                    <th class="text-center" style="width: 120px;">%</th>
                                 </tr>
                             </thead>
                             <tbody></tbody>
@@ -182,39 +212,14 @@
                 </div>
             </div>
         </div>
-
-        {{-- Pencarian Cepat --}}
-        <div class="col-xl-6">
-            <div class="card shadow mb-4 border-left-primary">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-search"></i> Pencarian Cepat Asset</h6>
-                </div>
-                <div class="card-body">
-                    <div class="form-group mb-3">
-                        <label for="searchCode">Scan Barcode atau Masukkan Nomor Asset</label>
-                        <div class="input-group">
-                            <input type="text" id="searchCode" class="form-control" placeholder="Contoh: 202401-GUM-0001" autofocus>
-                            <div class="input-group-append">
-                                <button class="btn btn-primary" id="btnSearch" type="button">
-                                    <i class="fas fa-search"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <button class="btn btn-success btn-block py-3" id="btnOpenScanner">
-                        <i class="fas fa-camera"></i> Scan Menggunakan Kamera
-                    </button>
-                </div>
-            </div>
-        </div>
     </div>
 
     {{-- ═══════════════════════════════════════════════ --}}
-    {{-- BARIS 5: AI INSIGHT PANEL                       --}}
+    {{-- BARIS 6: AI INSIGHT PANEL                       --}}
     {{-- ═══════════════════════════════════════════════ --}}
     <div class="row">
-        <div class="col-12">
-            <div class="card shadow mb-4 border-left-warning">
+        <div class="col-12 mb-4">
+            <div class="card shadow border-left-warning">
                 <div class="card-header py-3 d-flex justify-content-between align-items-center">
                     <h6 class="m-0 font-weight-bold text-warning">
                         <i class="fas fa-robot"></i> AI Analytics Insight
@@ -299,6 +304,10 @@ document.addEventListener('DOMContentLoaded', function () {
         info: '#36b9cc', warning: '#f6c23e', secondary: '#858796',
     };
 
+    function formatRupiah(val) {
+        return 'Rp ' + Number(val).toLocaleString('id-ID');
+    }
+
     function hexToRgba(hex, alpha) {
         const r = parseInt(hex.slice(1, 3), 16);
         const g = parseInt(hex.slice(3, 5), 16);
@@ -321,8 +330,8 @@ document.addEventListener('DOMContentLoaded', function () {
             $('#kpi-baik-pct').text(`${d.baik_pct}% dari total`);
             $('#kpi-rusak').text((d.rusak + d.disposal).toLocaleString('id-ID'));
             $('#kpi-rusak-pct').text(`${d.rusak_pct + d.disposal_pct}% dari total`);
-            $('#kpi-bookvalue').text('Rp ' + d.book_value.toLocaleString('id-ID'));
-            $('#kpi-depreciation').text(`Rp ${d.total_depreciation.toLocaleString('id-ID')} total depresiasi`);
+            $('#kpi-bookvalue').text(formatRupiah(d.book_value));
+            $('#kpi-depreciation').text(`${formatRupiah(d.total_depreciation)} total depresiasi`);
         });
     }
 
@@ -465,6 +474,9 @@ document.addEventListener('DOMContentLoaded', function () {
                     </tr>
                 `);
             });
+        }).fail(function(xhr) {
+            console.error('Gagal memuat data chart:', xhr.responseText);
+            toastr.error('Gagal memuat data grafik. Silakan refresh halaman.');
         });
     }
 

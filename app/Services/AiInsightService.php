@@ -16,7 +16,7 @@ class AiInsightService
 
     /**
      * Generate AI insight berdasarkan data aset
-     * Mendukung: OpenAI, Google Gemini, atau fallback rule-based
+     * Mendukung: OpenAI, Gemini, Groq, atau fallback rule-based
      */
     public function generateInsight(): array
     {
@@ -25,6 +25,7 @@ class AiInsightService
         return match ($provider) {
             'openai'    => $this->callOpenAi(),
             'gemini'    => $this->callGemini(),
+            'groq'      => $this->callGroq(),
             default     => $this->localInsight(),
         };
     }
@@ -43,10 +44,10 @@ class AiInsightService
         $prompt = $this->buildPrompt($summary);
 
         try {
-            $response = Http::withHeaders([
+            $response = Http::withoutVerifying()->timeout(60)->withHeaders([
                 'Authorization' => "Bearer {$apiKey}",
                 'Content-Type'  => 'application/json',
-            ])->timeout(30)->post('https://api.openai.com/v1/chat/completions', [
+            ])->post('https://api.openai.com/v1/chat/completions', [
                 'model'    => config('services.ai.openai_model', 'gpt-4o-mini'),
                 'messages' => [
                     ['role' => 'system', 'content' => 'Anda adalah analis aset perusahaan yang ahli dalam manajemen aset dan depresiasi. Berikan insight dalam bahasa Indonesia yang singkat, padat, dan actionable. Gunakan format bullet point.'],
@@ -58,7 +59,10 @@ class AiInsightService
 
             if ($response->successful()) {
                 $text = $response->json('choices.0.message.content', '');
-                return ['source' => 'AI (OpenAI)', 'insight' => $text];
+                if (!empty($text)) {
+                    Log::info('OpenAI API sukses');
+                    return ['source' => 'AI (OpenAI)', 'insight' => $text];
+                }
             }
 
             Log::warning('OpenAI API error', ['status' => $response->status()]);
@@ -70,7 +74,7 @@ class AiInsightService
     }
 
     /**
-     * Google Gemini API call
+     * Google Gemini API call — dengan fallback model
      */
     private function callGemini(): array
     {
@@ -81,35 +85,106 @@ class AiInsightService
 
         $summary = $this->analytics->getDataSummaryForAi();
         $prompt = $this->buildPrompt($summary);
-        $model = config('services.ai.gemini_model', 'gemini-1.5-flash');
+
+        // Model dicoba dari yang paling baru ke lama
+        $models = [
+            config('services.ai.gemini_model'),
+            'gemini-2.5-flash',
+            'gemini-2.0-flash',
+            'gemini-2.5-pro',
+            'gemini-1.5-pro',
+        ];
+        $models = array_unique(array_filter($models));
+
+        $body = [
+            'contents' => [
+                [
+                    'parts' => [
+                        ['text' => "Anda adalah analis aset perusahaan yang ahli dalam manajemen aset dan depresiasi. Berikan insight dalam bahasa Indonesia yang singkat, padat, dan actionable. Gunakan format bullet point.\n\n{$prompt}"],
+                    ],
+                ],
+            ],
+            'generationConfig' => [
+                'temperature'     => 0.7,
+                'maxOutputTokens' => 800,
+            ],
+        ];
+
+        foreach ($models as $model) {
+            try {
+                $response = Http::withoutVerifying()->timeout(60)->post(
+                    "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
+                    $body
+                );
+
+                if ($response->successful()) {
+                    $text = $response->json('candidates.0.content.parts.0.text', '');
+                    if (!empty($text)) {
+                        Log::info("Gemini API sukses", ['model' => $model]);
+                        return ['source' => "AI (Gemini {$model})", 'insight' => $text];
+                    }
+                }
+
+                Log::warning('Gemini API model gagal', [
+                    'model'  => $model,
+                    'status' => $response->status(),
+                    'body'   => $response->body(),
+                ]);
+            } catch (\Exception $e) {
+                Log::warning('Gemini API exception', ['model' => $model, 'message' => $e->getMessage()]);
+            }
+        }
+
+        // Semua model gagal, fallback ke local
+        Log::warning('Semua Gemini model gagal, fallback ke local insight');
+        return $this->localInsight();
+    }
+
+    /**
+     * Groq API call — gratis & cepat (OpenAI-compatible)
+     * Daftar: https://console.groq.com  →  API Keys
+     */
+    private function callGroq(): array
+    {
+        $apiKey = config('services.ai.groq_key');
+        if (empty($apiKey)) {
+            return $this->localInsight();
+        }
+
+        $summary = $this->analytics->getDataSummaryForAi();
+        $prompt = $this->buildPrompt($summary);
+        $model = config('services.ai.groq_model', 'llama-3.3-70b-versatile');
 
         try {
-            $response = Http::timeout(30)->post(
-                "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}",
-                [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                ['text' => "Anda adalah analis aset perusahaan yang ahli dalam manajemen aset dan depresiasi. Berikan insight dalam bahasa Indonesia yang singkat, padat, dan actionable. Gunakan format bullet point.\n\n{$prompt}"],
-                            ],
-                        ],
-                    ],
-                    'generationConfig' => [
-                        'temperature'     => 0.7,
-                        'maxOutputTokens' => 800,
-                    ],
-                ]
-            );
+            $response = Http::withoutVerifying()->timeout(60)->withHeaders([
+                'Authorization' => "Bearer {$apiKey}",
+                'Content-Type'  => 'application/json',
+            ])->post('https://api.groq.com/openai/v1/chat/completions', [
+                'model'    => $model,
+                'messages' => [
+                    ['role' => 'system', 'content' => 'Anda adalah analis aset perusahaan yang ahli dalam manajemen aset dan depresiasi. Berikan insight dalam bahasa Indonesia yang singkat, padat, dan actionable. Gunakan format bullet point.'],
+                    ['role' => 'user',   'content' => $prompt],
+                ],
+                'max_tokens'  => 800,
+                'temperature' => 0.7,
+            ]);
 
             if ($response->successful()) {
-                $text = $response->json('candidates.0.content.parts.0.text', '');
-                return ['source' => 'AI (Gemini)', 'insight' => $text];
+                $text = $response->json('choices.0.message.content', '');
+                if (!empty($text)) {
+                    Log::info('Groq API sukses', ['model' => $model]);
+                    return ['source' => "AI (Groq {$model})", 'insight' => $text];
+                }
             }
 
-            Log::warning('Gemini API error', ['status' => $response->status()]);
+            Log::warning('Groq API error', [
+                'model'  => $model,
+                'status' => $response->status(),
+                'body'   => $response->body(),
+            ]);
             return $this->localInsight();
         } catch (\Exception $e) {
-            Log::error('Gemini API exception', ['message' => $e->getMessage()]);
+            Log::error('Groq API exception', ['model' => $model, 'message' => $e->getMessage()]);
             return $this->localInsight();
         }
     }
