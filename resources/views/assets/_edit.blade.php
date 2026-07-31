@@ -67,6 +67,7 @@
                     <select class="form-control" name="condition" required>
                         <option value="Baik" {{ $asset->condition == 'Baik' ? 'selected' : '' }}>Baik</option>
                         <option value="Rusak" {{ $asset->condition == 'Rusak' ? 'selected' : '' }}>Rusak</option>
+                        <option value="Disposal" {{ $asset->condition == 'Disposal' ? 'selected' : '' }}>Disposal</option>
                     </select>
                 </div>
             </div>
