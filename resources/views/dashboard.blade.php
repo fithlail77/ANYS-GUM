@@ -327,9 +327,9 @@ document.addEventListener('DOMContentLoaded', function () {
             $('#kpi-total').text(d.total.toLocaleString('id-ID'));
             $('#kpi-new-month').html(`<i class="fas fa-arrow-${d.month_change >= 0 ? 'up text-success' : 'down text-danger'}"></i> ${d.new_this_month} aset baru bulan ini`);
             $('#kpi-baik').text(d.baik.toLocaleString('id-ID'));
-            $('#kpi-baik-pct').text(`${d.baik_pct}% dari total`);
+            $('#kpi-baik-pct').text(`${Number(d.baik_pct).toFixed(2)}% dari total`);
             $('#kpi-rusak').text((d.rusak + d.disposal).toLocaleString('id-ID'));
-            $('#kpi-rusak-pct').text(`${d.rusak_pct + d.disposal_pct}% dari total`);
+            $('#kpi-rusak-pct').text(`${(Number(d.rusak_pct) + Number(d.disposal_pct)).toFixed(2)}% dari total`);
             $('#kpi-bookvalue').text(formatRupiah(d.book_value));
             $('#kpi-depreciation').text(`${formatRupiah(d.total_depreciation)} total depresiasi`);
         });
@@ -587,6 +587,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // ═══════════════════════════════════════════════
     loadKpi();
     loadCharts();
+    loadAiInsight();
 
 });
 </script>

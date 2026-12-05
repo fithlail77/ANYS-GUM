@@ -40,18 +40,21 @@ return [
     | AI Service (Dashboard Analytics)
     |--------------------------------------------------------------------------
     |
-    | Supported providers: "local", "openai", "gemini"
+    | Supported providers: "local", "openai", "gemini", "groq", "9router"
     | "local" uses rule-based analytics (no API key needed)
     |
     */
     'ai' => [
-        'provider'      => env('AI_PROVIDER', 'local'),
-        'openai_key'    => env('OPENAI_API_KEY'),
-        'openai_model'  => env('OPENAI_MODEL', 'gpt-4o-mini'),
-        'gemini_key'    => env('GEMINI_API_KEY'),
-        'gemini_model'  => env('GEMINI_MODEL', 'gemini-2.5-flash'),
-        'groq_key'      => env('GROQ_API_KEY'),
-        'groq_model'    => env('GROQ_MODEL', 'llama-3.1-8b-instant'),
+        'provider'         => env('AI_PROVIDER', 'local'),
+        'openai_key'       => env('OPENAI_API_KEY'),
+        'openai_model'     => env('OPENAI_MODEL', 'gpt-4o-mini'),
+        'gemini_key'       => env('GEMINI_API_KEY'),
+        'gemini_model'     => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+        'groq_key'         => env('GROQ_API_KEY'),
+        'groq_model'       => env('GROQ_MODEL', 'llama-3.1-8b-instant'),
+        'ninerouter_url'   => env('NINE_ROUTER_BASE_URL', 'http://localhost:20128/v1'),
+        'ninerouter_key'   => env('NINE_ROUTER_API_KEY'),
+        'ninerouter_model' => env('NINE_ROUTER_MODEL', 'auto'),
     ],
 
 ];

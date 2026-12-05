@@ -16,7 +16,7 @@ class AiInsightService
 
     /**
      * Generate AI insight berdasarkan data aset
-     * Mendukung: OpenAI, Gemini, Groq, atau fallback rule-based
+     * Mendukung: OpenAI, Gemini, Groq, 9router, atau fallback rule-based
      */
     public function generateInsight(): array
     {
@@ -26,6 +26,7 @@ class AiInsightService
             'openai'    => $this->callOpenAi(),
             'gemini'    => $this->callGemini(),
             'groq'      => $this->callGroq(),
+            '9router'   => $this->callNineRouter(),
             default     => $this->localInsight(),
         };
     }
@@ -40,37 +41,15 @@ class AiInsightService
             return $this->localInsight();
         }
 
-        $summary = $this->analytics->getDataSummaryForAi();
-        $prompt = $this->buildPrompt($summary);
+        $model = config('services.ai.openai_model', 'gpt-4o-mini');
 
-        try {
-            $response = Http::withoutVerifying()->timeout(60)->withHeaders([
-                'Authorization' => "Bearer {$apiKey}",
-                'Content-Type'  => 'application/json',
-            ])->post('https://api.openai.com/v1/chat/completions', [
-                'model'    => config('services.ai.openai_model', 'gpt-4o-mini'),
-                'messages' => [
-                    ['role' => 'system', 'content' => 'Anda adalah analis aset perusahaan yang ahli dalam manajemen aset dan depresiasi. Berikan insight dalam bahasa Indonesia yang singkat, padat, dan actionable. Gunakan format bullet point.'],
-                    ['role' => 'user',   'content' => $prompt],
-                ],
-                'max_tokens'  => 800,
-                'temperature' => 0.7,
-            ]);
-
-            if ($response->successful()) {
-                $text = $response->json('choices.0.message.content', '');
-                if (!empty($text)) {
-                    Log::info('OpenAI API sukses');
-                    return ['source' => 'AI (OpenAI)', 'insight' => $text];
-                }
-            }
-
-            Log::warning('OpenAI API error', ['status' => $response->status()]);
-            return $this->localInsight();
-        } catch (\Exception $e) {
-            Log::error('OpenAI API exception', ['message' => $e->getMessage()]);
-            return $this->localInsight();
-        }
+        return $this->callOpenAiCompatible(
+            'https://api.openai.com/v1/chat/completions',
+            $apiKey,
+            $model,
+            'AI (OpenAI)',
+            'OpenAI'
+        );
     }
 
     /**
@@ -151,42 +130,126 @@ class AiInsightService
             return $this->localInsight();
         }
 
-        $summary = $this->analytics->getDataSummaryForAi();
-        $prompt = $this->buildPrompt($summary);
         $model = config('services.ai.groq_model', 'llama-3.3-70b-versatile');
 
+        return $this->callOpenAiCompatible(
+            'https://api.groq.com/openai/v1/chat/completions',
+            $apiKey,
+            $model,
+            "AI (Groq {$model})",
+            'Groq'
+        );
+    }
+
+    /**
+     * 9router API call (OpenAI-compatible local/self-hosted router)
+     */
+    private function callNineRouter(): array
+    {
+        $baseUrl = rtrim((string) config('services.ai.ninerouter_url', 'http://localhost:20128/v1'), '/');
+        if (empty($baseUrl)) {
+            return $this->localInsight();
+        }
+
+        $endpoint = str_ends_with($baseUrl, '/chat/completions')
+            ? $baseUrl
+            : (str_ends_with($baseUrl, '/v1') ? "{$baseUrl}/chat/completions" : "{$baseUrl}/v1/chat/completions");
+
+        $apiKey = config('services.ai.ninerouter_key');
+        $model = config('services.ai.ninerouter_model', 'auto');
+
+        return $this->callOpenAiCompatible(
+            $endpoint,
+            $apiKey,
+            $model,
+            "AI (9router {$model})",
+            '9router'
+        );
+    }
+
+    /**
+     * Shared helper untuk provider yang kompatibel dengan OpenAI Chat Completions API
+     */
+    private function callOpenAiCompatible(
+        string $endpoint,
+        ?string $apiKey,
+        string $model,
+        string $sourceLabel,
+        string $providerName
+    ): array {
+        $summary = $this->analytics->getDataSummaryForAi();
+        $prompt = $this->buildPrompt($summary);
+
+        $headers = ['Content-Type' => 'application/json'];
+        if (!empty($apiKey)) {
+            $headers['Authorization'] = "Bearer {$apiKey}";
+        }
+
         try {
-            $response = Http::withoutVerifying()->timeout(60)->withHeaders([
-                'Authorization' => "Bearer {$apiKey}",
-                'Content-Type'  => 'application/json',
-            ])->post('https://api.groq.com/openai/v1/chat/completions', [
-                'model'    => $model,
-                'messages' => [
+            $response = Http::withoutVerifying()->timeout(60)->withHeaders($headers)->post($endpoint, [
+                'model'       => $model,
+                'stream'      => false,
+                'messages'    => [
                     ['role' => 'system', 'content' => 'Anda adalah analis aset perusahaan yang ahli dalam manajemen aset dan depresiasi. Berikan insight dalam bahasa Indonesia yang singkat, padat, dan actionable. Gunakan format bullet point.'],
                     ['role' => 'user',   'content' => $prompt],
                 ],
-                'max_tokens'  => 800,
+                'max_tokens'  => 2500,
                 'temperature' => 0.7,
             ]);
 
             if ($response->successful()) {
-                $text = $response->json('choices.0.message.content', '');
+                $text = $this->extractOpenAiContent($response);
                 if (!empty($text)) {
-                    Log::info('Groq API sukses', ['model' => $model]);
-                    return ['source' => "AI (Groq {$model})", 'insight' => $text];
+                    Log::info("{$providerName} API sukses", ['model' => $model]);
+                    return ['source' => $sourceLabel, 'insight' => $text];
                 }
             }
 
-            Log::warning('Groq API error', [
+            Log::warning("{$providerName} API error", [
                 'model'  => $model,
                 'status' => $response->status(),
                 'body'   => $response->body(),
             ]);
             return $this->localInsight();
         } catch (\Exception $e) {
-            Log::error('Groq API exception', ['model' => $model, 'message' => $e->getMessage()]);
+            Log::error("{$providerName} API exception", ['model' => $model, 'message' => $e->getMessage()]);
             return $this->localInsight();
         }
+    }
+
+    /**
+     * Ekstrak konten teks dari response JSON standar maupun SSE stream (data: {...})
+     */
+    private function extractOpenAiContent($response): string
+    {
+        $text = $response->json('choices.0.message.content', '');
+        if (!empty($text)) {
+            return $text;
+        }
+
+        $body = $response->body();
+        if (!str_contains($body, 'data:')) {
+            return '';
+        }
+
+        $chunks = [];
+        foreach (preg_split("/\r\n|\n|\r/", $body) as $line) {
+            $line = trim($line);
+            if (!str_starts_with($line, 'data:')) {
+                continue;
+            }
+            $payload = trim(substr($line, 5));
+            if ($payload === '' || $payload === '[DONE]') {
+                continue;
+            }
+            $decoded = json_decode($payload, true);
+            $delta = $decoded['choices'][0]['delta']['content'] ?? '';
+            if ($delta !== '') {
+                $chunks[] = $delta;
+            }
+        }
+
+        return implode('', $chunks);
     }
 
     /**
