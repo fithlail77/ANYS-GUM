@@ -90,10 +90,8 @@ class UserController extends Controller
     public function destroy(string $id)
     {
         $user = User::findOrFail($id);
-        if ($user) {
-            $user->delete();
-            $user->removeRole('admin', 'user', 'manager');
-        }
+        $user->delete();
+        $user->removeRole('admin', 'user', 'manager');
 
         return redirect()->route('users.index')->with('success', 'User Berhasil Dihapus!!');
     }

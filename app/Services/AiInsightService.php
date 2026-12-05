@@ -240,10 +240,6 @@ class AiInsightService
             $insights[] = "📊 **Nilai buku hanya {$bookPct}%** dari total nilai akuisisi. Portofolio aset membutuhkan penyegaran.";
         }
 
-        if (empty($insights)) {
-            $insights[] = "✅ Semua indikator aset dalam kondisi normal. Tidak ada anomali yang terdeteksi.";
-        }
-
         $text = implode("\n\n", $insights);
 
         return ['source' => 'Local Analytics Engine', 'insight' => $text];

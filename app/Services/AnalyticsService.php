@@ -141,8 +141,8 @@ class AnalyticsService
         // Convert ke array dengan key format 'Y-m' agar Cocok
         $data = [];
         foreach ($rows as $row) {
-            $key = Carbon::parse($row->month)->format('Y-m');
-            $data[$key] = $row->total;
+            $key = Carbon::parse($row->getAttribute('month'))->format('Y-m');
+            $data[$key] = $row->getAttribute('total');
         }
 
         $labels = [];

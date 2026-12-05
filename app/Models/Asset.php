@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\AssetHistory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
@@ -13,7 +15,8 @@ class Asset extends Model
 
     protected $guarded = ['id'];
 
-    public function histories()
+    /** @return HasMany<AssetHistory, $this> */
+    public function histories(): HasMany
     {
         return $this->hasMany(AssetHistory::class);
     }
@@ -40,9 +43,11 @@ class Asset extends Model
      */
     public function tapActivity(Activity $activity, string $eventName)
     {
-        $activity->properties = $activity->properties->put('asset_info', [
-            'name' => $this->asset_name,
-            'number' => $this->asset_number,
-        ]);
+        if ($activity instanceof Model) {
+            $activity->setAttribute('properties', collect($activity->getAttribute('properties'))->put('asset_info', [
+                'name' => $this->asset_name,
+                'number' => $this->asset_number,
+            ]));
+        }
     }
 }

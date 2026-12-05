@@ -3,8 +3,10 @@
 namespace App\Http\Resources\Api;
 
 use Illuminate\Http\Request;
+use App\Models\Asset;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/** @mixin Asset */
 class AssetResource extends JsonResource
 {
     /**
@@ -17,7 +19,7 @@ class AssetResource extends JsonResource
         return [
             'id' => $this->id,
             'nomor_aset' => $this->asset_number,
-            'nama' => $this->name,
+            'nama' => $this->asset_name,
             'pemilik_saat_ini' => $this->current_owner,
             'tanggal_perolehan' => $this->acquisition_date,
             'deskripsi' => $this->description,
